@@ -1,6 +1,9 @@
 # Immersive Quest Tracker
 
-A wow addon that makes the objective tracker less intrusive.
+On a [video](https://youtu.be/Kzt2_rALG8E?si=e12bPvyX9ELuje5c) [gbay99](https://www.youtube.com/@gbay99) complained that the objective tracker was really intrussive. You know what I aggree.
+
+This is a wow addon that makes the objective tracker less intrusive by fading the headers of the tracker when not mouse hovering.
+
 
 ---
 
