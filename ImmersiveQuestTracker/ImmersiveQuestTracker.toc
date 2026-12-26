@@ -1,0 +1,10 @@
+## Interface: 120107, 16001
+## Title: Immersive Quest Tracker
+## Notes: A wow addon that makes the objective tracker less intrusive
+## Version: 1.0.0
+## Author: Alniarez
+## OptionalDeps: AlniDev
+## IconTexture: Interface\Icons\inv_misc_gear_01
+## Category: Quests
+
+ImmersiveQuestTracker.lua
