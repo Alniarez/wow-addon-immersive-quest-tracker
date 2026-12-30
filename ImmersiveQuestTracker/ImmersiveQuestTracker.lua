@@ -10,6 +10,8 @@ local headerAlphas = {}
 local originalHeaderHeights = {}
 local collapsedHeaders = {}
 local extraHeaders = {}
+local hookedModules = {}
+local isMovingFirstSection = false
 local sinceLastCheck = 0
 
 local function DebugPrint(...)
@@ -35,7 +37,27 @@ local function ForEachHeader(callback)
     end
 end
 
-local function IsMouseOverTracker()
+local function GetTopFrameUnderMouse()
+    if GetMouseFoci then
+        return GetMouseFoci()[1]
+    end
+    return GetMouseFocus and GetMouseFocus()
+end
+
+local function IsFrameInside(frame, ancestor)
+    while frame do
+        if frame == ancestor then
+            return true
+        end
+        if frame:IsForbidden() then
+            return false
+        end
+        frame = frame:GetParent()
+    end
+    return false
+end
+
+local function IsMouseOverTrackerArea()
     if tracker:IsVisible() and tracker:IsMouseOver() then
         return true
     end
@@ -46,6 +68,23 @@ local function IsMouseOverTracker()
         end
     end
     return false
+end
+
+local function IsTrackerTopmostUnderMouse()
+    local topFrame = GetTopFrameUnderMouse()
+    if not topFrame or topFrame == WorldFrame or IsFrameInside(topFrame, tracker) then
+        return true
+    end
+    for header in pairs(extraHeaders) do
+        if IsFrameInside(topFrame, header:GetParent()) then
+            return true
+        end
+    end
+    return false
+end
+
+local function IsMouseOverTracker()
+    return IsMouseOverTrackerArea() and IsTrackerTopmostUnderMouse()
 end
 
 local function IsEditModeOpen()
@@ -70,6 +109,7 @@ local function ShrinkSectionsWithCollapsedHeaders()
                 wantedHeight = wantedHeight - (originalHeaderHeights[header] - 1)
             end
             if module:IsShown() and wantedHeight > 0 and math.abs(module:GetHeight() - wantedHeight) > 0.5 then
+                DebugPrint("section height", module.headerText, module:GetHeight(), "->", wantedHeight)
                 module:SetHeight(wantedHeight)
             end
         end
@@ -79,7 +119,7 @@ end
 local function MoveFirstSectionIntoTrackerHeaderSpace()
     local header = tracker.Header
     local padding = tracker.topModulePadding
-    if not (header and padding) then
+    if isMovingFirstSection or not (header and padding) then
         return
     end
     local shift = collapsedHeaders[header] and header:GetHeight() or 0
@@ -88,13 +128,27 @@ local function MoveFirstSectionIntoTrackerHeaderSpace()
         if point == "TOP" and relativeTo == tracker and y then
             local wantedY = -(padding - shift)
             if math.abs(y - wantedY) > 0.5 then
+                DebugPrint("first section y", y, "->", wantedY)
+                isMovingFirstSection = true
                 module:SetPoint(point, relativeTo, relativePoint, x, wantedY)
+                isMovingFirstSection = false
             end
         end
     end
 end
 
+local function HookSectionLayoutUpdates()
+    for _, module in ipairs(tracker.modules or {}) do
+        if not hookedModules[module] and module.UpdateHeight then
+            hookedModules[module] = true
+            hooksecurefunc(module, "UpdateHeight", ShrinkSectionsWithCollapsedHeaders)
+            hooksecurefunc(module, "SetPoint", MoveFirstSectionIntoTrackerHeaderSpace)
+        end
+    end
+end
+
 local function ApplyCollapsedHeaderSpace()
+    HookSectionLayoutUpdates()
     ShrinkSectionsWithCollapsedHeaders()
     MoveFirstSectionIntoTrackerHeaderSpace()
 end

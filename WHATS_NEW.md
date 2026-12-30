@@ -1,1 +1,1 @@
-- Initial release
+- Buggy interaction with map fix
